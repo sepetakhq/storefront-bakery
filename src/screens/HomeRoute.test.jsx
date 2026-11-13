@@ -7,7 +7,8 @@ const config = { brand: { nav: [], heroImages: [], heroStats: [], sections: {} }
 vi.mock('@sepetakhq/storefront-kit/config/ConfigProvider', () => ({ useConfig: () => config }));
 
 const home = { data: { sections: [] }, isPending: false, isError: false };
-vi.mock('@sepetakhq/storefront-kit/hooks/queries', () => ({ useHome: () => home }));
+const rentals = { data: { book_url: '', items: [] } };
+vi.mock('@sepetakhq/storefront-kit/hooks/queries', () => ({ useHome: () => home, useRentals: () => rentals }));
 
 const cart = { items: [], add: vi.fn(), setQty: vi.fn(), remove: vi.fn() };
 vi.mock('@sepetakhq/storefront-kit/cart/CartProvider', () => ({ useCart: () => cart }));
@@ -17,7 +18,8 @@ const { default: HomeRoute, RAIL_ARROWS_AFTER } = await import('./HomeRoute.jsx'
 
 afterEach(cleanup);
 
-function setup(sections, brand = {}, rest = {}) {
+function setup(sections, brand = {}, rest = {}, rentalItems = []) {
+  rentals.data = { book_url: 'https://order.test/sewa', items: rentalItems };
   Object.assign(config, { freeShipping: false, freeShippingMinLabel: '', paymentMethods: [], couriers: [], ...rest });
   // The provider's substitution: the threshold filled in while the offer is
   // on, the sentence withheld while it is off.
@@ -217,5 +219,28 @@ describe('HomeRoute', () => {
     const quiet = setup([{ id: 'b', type: 'banner', banner: { text: 'Halo', bg: 'butter' } }]);
     expect(quiet.container.querySelector('.bk-banner.is-butter')).toBeTruthy();
     expect(screen.queryByRole('link')).toBeNull();
+  });
+});
+
+describe('Disewakan on home', () => {
+  const KAMERA = { name: 'Kamera', image: '', from_price: 350000, from_label: '12 jam', book_url: 'https://order.test/sewa/kamera' };
+  const GRID = { id: 'g', type: 'grid', grid: { title: 'Terlaris', products: PRODUCTS } };
+  const STORY = { id: 's', type: 'story', story: { title: 'Cerita kami di sini', text: 'Teks' } };
+
+  it('sits after the products and before the closing story', () => {
+    const { container } = setup([GRID, STORY], {}, {}, [KAMERA]);
+    const headings = [...container.querySelectorAll('h2')].map((h) => h.textContent);
+    expect(headings).toEqual(['Terlaris', 'Disewakan', 'Cerita kami di sini']);
+  });
+
+  it('is not an empty home when the shop only rents', () => {
+    setup([], {}, {}, [KAMERA]);
+    expect(screen.getByRole('heading', { name: 'Disewakan' })).toBeTruthy();
+    expect(screen.queryByText('Toko sedang disiapkan')).toBeNull();
+  });
+
+  it('draws nothing extra with nothing to rent', () => {
+    const { container } = setup([GRID], {}, {}, []);
+    expect(container.querySelector('#disewakan')).toBeNull();
   });
 });

@@ -3,11 +3,12 @@ import { Link } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { useConfig } from '@sepetakhq/storefront-kit/config/ConfigProvider';
-import { useHome } from '@sepetakhq/storefront-kit/hooks/queries';
+import { useHome, useRentals } from '@sepetakhq/storefront-kit/hooks/queries';
 import { qk } from '@sepetakhq/storefront-kit/api/queryKeys';
 import { serverNow } from '@sepetakhq/storefront-kit/api/client';
 
 import ProductCard from '../components/ProductCard.jsx';
+import { RentalsSection } from '../components/Rentals.jsx';
 import { Tile } from '../components/Tile.jsx';
 import { Img, SIZES } from '../ui/Img.jsx';
 import Icon from '../ui/Icon.jsx';
@@ -21,6 +22,7 @@ export const RAIL_ARROWS_AFTER = 4;
 /** The home page is the section list the merchant published, in order. */
 export default function HomeRoute() {
   const { data, isPending, isError, error, refetch } = useHome();
+  const rentals = useRentals();
 
   if (isPending) return <HomeSkeleton />;
   if (isError) {
@@ -31,14 +33,20 @@ export default function HomeRoute() {
     );
   }
   const sections = (data?.sections ?? []).filter(renders);
-  if (sections.length === 0) return <EmptyHome />;
+  // A shop that only rents is not an empty one.
+  if (sections.length === 0 && !rentals.data?.items?.length) return <EmptyHome />;
   const hasCats = sections.some((s) => s.type === 'cats');
+
+  // What the shop rents sits after the products, ahead of the closing story.
+  let at = sections.findIndex((sec) => sec.type === 'story');
+  if (at < 0) at = sections.length;
+  const draw = (sec, i) => <Section key={sec.id ?? i} sec={sec} hasCats={hasCats} />;
 
   return (
     <main>
-      {sections.map((sec, i) => (
-        <Section key={sec.id ?? i} sec={sec} hasCats={hasCats} />
-      ))}
+      {sections.slice(0, at).map((sec, i) => draw(sec, i))}
+      <RentalsSection />
+      {sections.slice(at).map((sec, i) => draw(sec, at + i))}
     </main>
   );
 }

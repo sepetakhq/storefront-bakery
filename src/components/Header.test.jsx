@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -6,9 +8,13 @@ const config = { brand: { nav: [] } };
 vi.mock('@sepetakhq/storefront-kit/config/ConfigProvider', () => ({ useConfig: () => config }));
 const cart = { count: 0 };
 vi.mock('@sepetakhq/storefront-kit/cart/CartProvider', () => ({ useCart: () => cart }));
+const rentals = { data: { book_url: '', items: [] } };
+vi.mock('@sepetakhq/storefront-kit/hooks/queries', () => ({ useRentals: () => rentals }));
 
 const { DrawerProvider, useDrawer } = await import('./CartDrawer.jsx');
 const Header = (await import('./Header.jsx')).default;
+// The real stylesheet, so the test sees what the browser would draw.
+const css = readFileSync(`${import.meta.dirname}/../styles.css`, 'utf8');
 
 afterEach(() => {
   cleanup();
@@ -21,13 +27,14 @@ const NAV = [
 ];
 
 function Where() {
-  const { pathname, search } = useLocation();
+  const { pathname, search, hash } = useLocation();
   const { open } = useDrawer();
-  return <output data-testid="where">{pathname + search + (open ? ' drawer' : '')}</output>;
+  return <output data-testid="where">{pathname + search + hash + (open ? ' drawer' : '')}</output>;
 }
 
-function setup({ nav = NAV, count = 0, at = '/' } = {}) {
-  config.brand = { nav, wordmark_primary: 'Toko', wordmark_accent: 'Contoh' };
+function setup({ nav = NAV, count = 0, at = '/', rentalItems = [], sections = {} } = {}) {
+  config.brand = { nav, sections, wordmark_primary: 'Toko', wordmark_accent: 'Contoh' };
+  rentals.data = { book_url: 'https://order.test/sewa', items: rentalItems };
   config.tenant = { name: 'Toko Contoh' };
   cart.count = count;
   return render(
@@ -111,5 +118,57 @@ describe('Header', () => {
     fireEvent.submit(input.closest('form'));
     expect(screen.getByTestId('where').textContent).toBe('/katalog?q=almond');
     expect(document.getElementById('bk-search')).toBeNull();
+  });
+});
+
+describe('Header: Disewakan link', () => {
+  const KAMERA = { name: 'Kamera', book_url: 'https://order.test/sewa/kamera' };
+  const inMenu = () => document.getElementById('bk-menu').querySelector('a[href="/#disewakan"]');
+
+  it('has no link while the shop rents nothing', () => {
+    setup();
+    fireEvent.click(menuButton());
+    expect(screen.queryByRole('link', { name: 'Disewakan' })).toBeNull();
+  });
+
+  it('links the nav and the menu to the section on home', () => {
+    setup({ rentalItems: [KAMERA], at: '/katalog' });
+    expect(screen.getByRole('link', { name: 'Disewakan' }).getAttribute('href')).toBe('/#disewakan');
+    fireEvent.click(menuButton());
+    expect(inMenu().textContent).toBe('Disewakan');
+  });
+
+  // The link stays on "/", which the close-on-navigate effect does not see.
+  it('closes the menu when the link is tapped on home', () => {
+    setup({ rentalItems: [KAMERA] });
+    fireEvent.click(menuButton());
+    fireEvent.click(inMenu());
+    expect(document.getElementById('bk-menu')).toBeNull();
+    expect(screen.getByTestId('where').textContent).toBe('/#disewakan');
+  });
+
+  it("uses the merchant's words for the link", () => {
+    setup({ rentalItems: [KAMERA], sections: { rentals_title: 'Sewa Alat' } });
+    expect(screen.getByRole('link', { name: 'Sewa Alat' }).getAttribute('href')).toBe('/#disewakan');
+  });
+
+  // The heading can be 80 characters; in the desktop bar it stays one line.
+  it('keeps a long heading to one cut-short line in the desktop menu', () => {
+    const long = 'Koleksi Busana Pesta dan Kebaya yang Bisa Anda Sewa untuk Acara Spesial';
+    const sheet = document.head.appendChild(document.createElement('style'));
+    sheet.textContent = css;
+    setup({ rentalItems: [KAMERA], sections: { rentals_title: long } });
+
+    const link = document.querySelector('.bk-nav a[href="/#disewakan"]');
+    const { whiteSpace, overflow, textOverflow, maxWidth } = getComputedStyle(link);
+    sheet.remove();
+    expect(link.textContent).toBe(long);
+    expect(link.getAttribute('title')).toBe(long);
+    expect({ whiteSpace, overflow, textOverflow, maxWidth }).toEqual({
+      whiteSpace: 'nowrap',
+      overflow: 'hidden',
+      textOverflow: 'ellipsis',
+      maxWidth: '180px',
+    });
   });
 });

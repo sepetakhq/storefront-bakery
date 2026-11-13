@@ -6,6 +6,7 @@ import { useCart } from '@sepetakhq/storefront-kit/cart/CartProvider';
 
 import { BrandMark } from './BrandMark.jsx';
 import { useDrawer } from './CartDrawer.jsx';
+import { useRentalsLink } from './Rentals.jsx';
 import Icon from '../ui/Icon.jsx';
 import { footerLinks } from '../lib/copy.js';
 
@@ -20,6 +21,7 @@ export default function Header() {
   const { brand } = useConfig();
   const { count } = useCart();
   const drawer = useDrawer();
+  const rentals = useRentalsLink();
   const [menu, setMenu] = useState(false);
   const [search, setSearch] = useState(false);
   const { pathname, search: qs } = useLocation();
@@ -65,6 +67,11 @@ export default function Header() {
               {n.label}
             </NavLink>
           ))}
+          {rentals && (
+            <Link to={rentals.to} title={rentals.label} className="bk-nav-cap">
+              {rentals.label}
+            </Link>
+          )}
         </nav>
 
         <div className="bk-header-tools">
@@ -111,6 +118,12 @@ export default function Header() {
               {n.label}
             </NavLink>
           ))}
+          {/* Same path as home, so the close-on-navigate effect does not see it. */}
+          {rentals && (
+            <Link to={rentals.to} onClick={() => setMenu(false)}>
+              {rentals.label}
+            </Link>
+          )}
         </nav>
       )}
       {search && (

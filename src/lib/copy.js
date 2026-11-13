@@ -266,6 +266,8 @@ export const DEFAULT_LABELS = {
   hero_chip_couriers: 'Kurir terpercaya',
   hero_chip_payment: 'Pembayaran aman',
   countdown_label: 'Berakhir dalam',
+  rentals_title: 'Disewakan',
+  rental_button: 'Pilih tanggal sewa',
 };
 
 /**
