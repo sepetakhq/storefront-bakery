@@ -123,6 +123,15 @@ describe('Header', () => {
 
 describe('Header: Disewakan link', () => {
   const KAMERA = { name: 'Kamera', book_url: 'https://order.test/sewa/kamera' };
+
+  it('marks itself as the current page on /sewa, in the nav and the menu', () => {
+    setup({ rentalItems: [KAMERA], at: '/sewa' });
+    fireEvent.click(menuButton());
+    const links = screen.getAllByRole('link', { name: 'Disewakan' });
+    expect(links).toHaveLength(2);
+    expect(links.map((a) => a.getAttribute('aria-current'))).toEqual(['page', 'page']);
+    expect(links.every((a) => a.classList.contains('active'))).toBe(true);
+  });
   const inMenu = () => document.getElementById('bk-menu').querySelector('a[href="/sewa"]');
 
   it('has no link while the shop rents nothing', () => {
