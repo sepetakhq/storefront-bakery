@@ -1,4 +1,5 @@
 import { cleanup, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const config = { brand: { sections: {} } };
@@ -18,13 +19,17 @@ const KAMERA = {
   image_height: 800,
   from_price: 350000,
   from_label: '12 jam',
-  book_url: 'https://order.test/sewa/kamera',
+  book_url: '/sewa?p=kamera',
 };
 
 function setup(items, sections = {}) {
   config.brand = { sections };
-  rentals.data = { book_url: 'https://order.test/sewa', items };
-  return render(<RentalsSection />);
+  rentals.data = { book_url: '/sewa', items };
+  return render(
+    <MemoryRouter>
+      <RentalsSection />
+    </MemoryRouter>,
+  );
 }
 
 describe('RentalsSection', () => {
@@ -36,7 +41,7 @@ describe('RentalsSection', () => {
   });
 
   it('draws a card per item with the price line and a booking link', () => {
-    const { container } = setup([KAMERA, { ...KAMERA, name: 'PS5', book_url: 'https://order.test/sewa/ps5' }]);
+    const { container } = setup([KAMERA, { ...KAMERA, name: 'PS5', book_url: '/sewa?p=ps5' }]);
     expect(container.querySelector('section#disewakan h2').textContent).toBe('Disewakan');
     expect(container.querySelectorAll('article').length).toBe(2);
     expect(screen.getAllByText('Sewa mulai Rp 350.000 / 12 jam').length).toBe(2);
@@ -47,8 +52,8 @@ describe('RentalsSection', () => {
     expect(img.getAttribute('loading')).toBe('lazy');
 
     expect(screen.getAllByRole('link', { name: 'Pilih tanggal sewa' }).map((a) => a.getAttribute('href'))).toEqual([
-      'https://order.test/sewa/kamera',
-      'https://order.test/sewa/ps5',
+      '/sewa?p=kamera',
+      '/sewa?p=ps5',
     ]);
   });
 
@@ -61,5 +66,11 @@ describe('RentalsSection', () => {
     setup([KAMERA], { rentals_title: ' Sewa Alat ', rental_button: 'Cek tanggal' });
     expect(screen.getByRole('heading', { name: 'Sewa Alat' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Cek tanggal' }).getAttribute('href')).toBe(KAMERA.book_url);
+  });
+
+  // An API from before /sewa sent the order app's address: leave the site.
+  it('opens an absolute booking address as a plain link', () => {
+    setup([{ ...KAMERA, book_url: 'https://order.test/toko/sewa?p=kamera' }]);
+    expect(screen.getByRole('link', { name: 'Pilih tanggal sewa' }).getAttribute('href')).toBe('https://order.test/toko/sewa?p=kamera');
   });
 });

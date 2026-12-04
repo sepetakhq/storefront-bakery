@@ -123,7 +123,7 @@ describe('Header', () => {
 
 describe('Header: Disewakan link', () => {
   const KAMERA = { name: 'Kamera', book_url: 'https://order.test/sewa/kamera' };
-  const inMenu = () => document.getElementById('bk-menu').querySelector('a[href="/#disewakan"]');
+  const inMenu = () => document.getElementById('bk-menu').querySelector('a[href="/sewa"]');
 
   it('has no link while the shop rents nothing', () => {
     setup();
@@ -131,25 +131,24 @@ describe('Header: Disewakan link', () => {
     expect(screen.queryByRole('link', { name: 'Disewakan' })).toBeNull();
   });
 
-  it('links the nav and the menu to the section on home', () => {
+  it('links the nav and the menu to the booking page', () => {
     setup({ rentalItems: [KAMERA], at: '/katalog' });
-    expect(screen.getByRole('link', { name: 'Disewakan' }).getAttribute('href')).toBe('/#disewakan');
+    expect(screen.getByRole('link', { name: 'Disewakan' }).getAttribute('href')).toBe('/sewa');
     fireEvent.click(menuButton());
     expect(inMenu().textContent).toBe('Disewakan');
   });
 
-  // The link stays on "/", which the close-on-navigate effect does not see.
-  it('closes the menu when the link is tapped on home', () => {
+  it('closes the menu when the link is tapped', () => {
     setup({ rentalItems: [KAMERA] });
     fireEvent.click(menuButton());
     fireEvent.click(inMenu());
     expect(document.getElementById('bk-menu')).toBeNull();
-    expect(screen.getByTestId('where').textContent).toBe('/#disewakan');
+    expect(screen.getByTestId('where').textContent).toBe('/sewa');
   });
 
   it("uses the merchant's words for the link", () => {
     setup({ rentalItems: [KAMERA], sections: { rentals_title: 'Sewa Alat' } });
-    expect(screen.getByRole('link', { name: 'Sewa Alat' }).getAttribute('href')).toBe('/#disewakan');
+    expect(screen.getByRole('link', { name: 'Sewa Alat' }).getAttribute('href')).toBe('/sewa');
   });
 
   // The heading can be 80 characters; in the desktop bar it stays one line.
@@ -159,7 +158,7 @@ describe('Header: Disewakan link', () => {
     sheet.textContent = css;
     setup({ rentalItems: [KAMERA], sections: { rentals_title: long } });
 
-    const link = document.querySelector('.bk-nav a[href="/#disewakan"]');
+    const link = document.querySelector('.bk-nav a[href="/sewa"]');
     const { whiteSpace, overflow, textOverflow, maxWidth } = getComputedStyle(link);
     sheet.remove();
     expect(link.textContent).toBe(long);
