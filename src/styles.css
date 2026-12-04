@@ -67,6 +67,7 @@
   --sp-muted: var(--bk-muted);
   --sp-line: var(--bk-line-2);
   --sp-paper: var(--bk-white);
+  --sp-page: var(--bk-surface);
   --sp-soft: var(--bk-soft);
   --sp-danger: var(--bk-error);
   --sp-radius: 14px;
