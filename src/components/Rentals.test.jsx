@@ -22,9 +22,9 @@ const KAMERA = {
   book_url: '/sewa?p=kamera',
 };
 
-function setup(items, sections = {}) {
+function setup(items, sections = {}, data = {}) {
   config.brand = { sections };
-  rentals.data = { book_url: '/sewa', items };
+  rentals.data = { book_url: '/sewa', items, ...data };
   return render(
     <MemoryRouter>
       <RentalsSection />
@@ -72,5 +72,22 @@ describe('RentalsSection', () => {
   it('opens an absolute booking address as a plain link', () => {
     setup([{ ...KAMERA, book_url: 'https://order.test/toko/sewa?p=kamera' }]);
     expect(screen.getByRole('link', { name: 'Pilih tanggal sewa' }).getAttribute('href')).toBe('https://order.test/toko/sewa?p=kamera');
+  });
+
+  // The API sends a few cards and how many there are in all; the booking
+  // page lists the rest.
+  it('links the booking page in the head when the shop rents more than the cards', () => {
+    const { container } = setup([KAMERA, { ...KAMERA, name: 'PS5', book_url: '/sewa?p=ps5' }], { rentals_see_all: 'Semua sewaan' }, { total: 111 });
+    const link = [...container.querySelectorAll('#disewakan a')].find((a) => a.textContent.includes('Semua sewaan'));
+    expect(link?.getAttribute('href')).toBe('/sewa');
+  });
+
+  it('has no see-all without a total (an older API) or when every item has a card', () => {
+    for (const data of [{ book_url: '/sewa' }, { book_url: '/sewa', total: 2 }]) {
+      const { container } = setup([KAMERA, { ...KAMERA, name: 'PS5', book_url: '/sewa?p=ps5' }], { rentals_see_all: 'Semua sewaan' }, data);
+      expect(container.querySelector('#disewakan').textContent).not.toContain('Semua sewaan');
+      expect(container.querySelector('#disewakan a[href="/sewa"]')).toBeNull();
+      cleanup();
+    }
   });
 });

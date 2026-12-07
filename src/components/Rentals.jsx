@@ -6,6 +6,7 @@ import { useRentals } from '@sepetakhq/storefront-kit/hooks/queries';
 import { rentalLine } from '@sepetakhq/storefront-kit/shared/format';
 
 import { Img, SIZES } from '../ui/Img.jsx';
+import Icon from '../ui/Icon.jsx';
 import { Tile } from './Tile.jsx';
 import { sectionText } from '../lib/copy.js';
 
@@ -24,6 +25,8 @@ export function RentalsSection() {
   const ref = useRef(null);
   const items = data?.items ?? [];
   const hasItems = items.length > 0;
+  // The cards are a few of them; the booking page lists the rest.
+  const more = typeof data?.total === 'number' && data.total > items.length;
 
   // A cold load of /#disewakan arrives before this section exists, so the
   // browser's own jump finds nothing. Router navigations are ScrollRestoration's.
@@ -39,6 +42,12 @@ export function RentalsSection() {
     <section id={RENTALS_ID} ref={ref} className="bk-section" style={{ scrollMarginTop: 90 }}>
       <div className="bk-head">
         <h2 className="bk-h2">{sectionText(brand.sections, 'rentals_title')}</h2>
+        {more && (
+          <BookLink href={data.book_url} className="bk-see-all">
+            {sectionText(brand.sections, 'rentals_see_all')}
+            <Icon name="arrow" size={16} strokeWidth={2.2} />
+          </BookLink>
+        )}
       </div>
       <div className="bk-grid">
         {items.map((item) => (
